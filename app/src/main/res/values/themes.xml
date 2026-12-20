@@ -1,0 +1,12 @@
+<resources
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.SlangLib" parent="Theme.Material3.DayNight">
+         <item name="colorPrimary">@color/background</item>
+         <item name="actionBarSize">48dp</item>
+         <item name="colorOnSurface">#000000</item>
+         <item name="colorSurface">#FFFFFF</item>
+    </style>
+
+    <style name="Theme.SlangLib" parent="Base.Theme.SlangLib" />
+</resources>
