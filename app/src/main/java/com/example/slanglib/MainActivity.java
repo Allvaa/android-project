@@ -1,13 +1,25 @@
 package com.example.slanglib;
 
 import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+import com.example.slanglib.model.DefineResponse;
+import com.example.slanglib.model.DefinitionItem;
+import com.example.slanglib.repository.DefineRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
+    private static final String BASE_URL = "https://maksut-api.vercel.app/";
+    private EditText etTerm;
+    private Button btnSearch;
+    private TextView tvResult;
+    private DefineRepository repository;
+
     private BottomNavigationView bottomNavigationView;
 
     @Override
@@ -43,6 +55,65 @@ public class MainActivity extends AppCompatActivity {
                 return true;
             }
             return false;
+        });
+        etTerm = findViewById(R.id.etTerm);
+        btnSearch = findViewById(R.id.btnSearch);
+        tvResult = findViewById(R.id.tvResult);
+
+        repository = new DefineRepository(BASE_URL);
+
+        btnSearch.setOnClickListener(v -> performSearch());
+
+    }
+
+    private void performSearch() {
+        String term = etTerm.getText().toString();
+        btnSearch.setEnabled(false);
+        tvResult.setText("Mencari...");
+
+        repository.searchTerm(term, new DefineRepository.DefinitionCallback() {
+            @Override
+            public void onSuccess(DefineResponse data) {
+                if (isFinishing() || isDestroyed()) return;
+                btnSearch.setEnabled(true);
+
+                if (data.results == null || data.results.isEmpty()) {
+                    tvResult.setText("Tidak ada definisi untuk \"" + data.term + "\".");
+                    return;
+                }
+
+                StringBuilder sb = new StringBuilder();
+                for (DefinitionItem item : data.results) {
+                    if (item.flagged) {
+                        sb.append("[FLAGGED] (").append(item.source).append(") ")
+                                .append(item.term).append("\n\n");
+                        continue;
+                    }
+
+                    sb.append("[").append(item.source).append("] ").append(item.term);
+                    if (item.partOfSpeech != null) {
+                        sb.append(" (").append(item.partOfSpeech).append(")");
+                    }
+                    sb.append("\nDefinisi: ").append(item.definition).append("\n");
+
+                    if (item.example != null) {
+                        sb.append("Contoh: ").append(item.example).append("\n");
+                    }
+                    if (item.sourceUrl != null) {
+                        sb.append("Sumber: ").append(item.sourceUrl).append("\n");
+                    }
+                    sb.append("\n");
+                }
+
+                tvResult.setText(sb.toString().trim());
+            }
+
+            @Override
+            public void onError(int httpStatus, String message) {
+                if (isFinishing() || isDestroyed()) return;
+                btnSearch.setEnabled(true);
+                tvResult.setText("Error (" + httpStatus + "): " + message);
+            }
         });
     }
 
