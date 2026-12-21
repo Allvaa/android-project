@@ -42,6 +42,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
         holder.tvWord.setText(item.getTerm());
         holder.tvSource.setText(item.getSource());
         holder.tvMeaning.setText(item.getDefinition());
+        holder.tvExample.setText(item.getExample());
 
         //display tombol saved
         holder.btnAction.setVisibility(View.VISIBLE);
@@ -58,7 +59,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvWord, tvSource, tvMeaning;
+        TextView tvWord, tvSource, tvMeaning, tvExample;
         ImageButton btnAction;
 
         public ViewHolder(@NonNull View itemView) {
@@ -66,6 +67,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
             tvWord = itemView.findViewById(R.id.tv_word);
             tvSource = itemView.findViewById(R.id.tv_source);
             tvMeaning = itemView.findViewById(R.id.tv_meaning);
+            tvExample = itemView.findViewById(R.id.tv_example);
             btnAction = itemView.findViewById(R.id.btn_action);
         }
     }

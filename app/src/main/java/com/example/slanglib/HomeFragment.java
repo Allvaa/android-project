@@ -18,6 +18,9 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.slanglib.model.DefineResponse;
+import com.example.slanglib.model.DefinitionItem;
+import com.example.slanglib.repository.DefineRepository;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
@@ -31,6 +34,13 @@ public class HomeFragment extends Fragment {
     private TextInputEditText etSearchHome;
     private RecyclerView rvRecentWords, rvSearchResults;
     private TextView tvRecentTitle, btnShowMore;
+
+    private DefineRepository repository;
+
+    public HomeFragment(DefineRepository repository) {
+        super();
+        this.repository = repository;
+    }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -48,7 +58,7 @@ public class HomeFragment extends Fragment {
         tvRecentTitle = view.findViewById(R.id.tv_recent_Title);
         btnShowMore = view.findViewById(R.id.btn_show_more);
 
-        loadDummyData();
+//        loadDummyData();
 
         rvRecentWords.setLayoutManager(new LinearLayoutManager(getContext()));
         RecentWordAdapter recentAdapter = new RecentWordAdapter(allDummyWords);
@@ -102,22 +112,33 @@ public class HomeFragment extends Fragment {
         List<WordItem> results = new ArrayList<>();
         String lowerQuery = query.toLowerCase();
 
-        for (WordItem item : allDummyWords) {
-            if (item.getTerm().toLowerCase().contains(lowerQuery)) {
-                results.add(item);
+        Toast.makeText(getContext(), "Mencari..", Toast.LENGTH_SHORT).show();
+
+        repository.searchTerm(lowerQuery, new DefineRepository.DefinitionCallback() {
+            @Override
+            public void onSuccess(DefineResponse data) {
+                if (data.results == null || data.results.isEmpty()) {
+                    Toast.makeText(getContext(), "Tidak ada definisi untuk \"" + data.term + "\".", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                for (DefinitionItem item : data.results) {
+                    results.add(item.toWordItem());
+                }
+
+                tvRecentTitle.setVisibility(View.GONE);
+                btnShowMore.setVisibility(View.GONE);
+                rvRecentWords.setVisibility(View.GONE);
+
+                rvSearchResults.setVisibility(View.VISIBLE);
+                searchResultAdapter.updateData(results);
             }
-        }
 
-        tvRecentTitle.setVisibility(View.GONE);
-        btnShowMore.setVisibility(View.GONE);
-        rvRecentWords.setVisibility(View.GONE);
-
-        rvSearchResults.setVisibility(View.VISIBLE);
-        searchResultAdapter.updateData(results);
-
-        if (results.isEmpty()) {
-            Toast.makeText(getContext(), "Kata tidak ditemukan", Toast.LENGTH_SHORT).show();
-        }
+            @Override
+            public void onError(int httpStatus, String message) {
+                Toast.makeText(getContext(), "Error (" + httpStatus + "): " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void showRecentSection() {

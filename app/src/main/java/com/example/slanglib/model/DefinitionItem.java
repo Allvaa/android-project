@@ -1,6 +1,8 @@
 package com.example.slanglib.model;
 
 import androidx.annotation.Nullable;
+
+import com.example.slanglib.WordItem;
 import com.google.gson.annotations.SerializedName;
 
 public class DefinitionItem {
@@ -27,4 +29,16 @@ public class DefinitionItem {
 
     @SerializedName("flagged")
     public boolean flagged;
+
+    public WordItem toWordItem() {
+        return new WordItem(
+                term,
+                definition,
+                example,
+                source,
+                partOfSpeech,
+                sourceUrl,
+                flagged
+        );
+    }
 }

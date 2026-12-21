@@ -35,7 +35,9 @@ public class MainActivity extends AppCompatActivity {
 
         bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
-        Fragment homeFragment = new HomeFragment();
+        repository = new DefineRepository(BASE_URL);
+
+        Fragment homeFragment = new HomeFragment(repository);
         Fragment savedFragment = new SavedFragment();
         Fragment profileFragment = new ProfileFragment();
 
@@ -56,14 +58,6 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
-        etTerm = findViewById(R.id.etTerm);
-        btnSearch = findViewById(R.id.btnSearch);
-        tvResult = findViewById(R.id.tvResult);
-
-        repository = new DefineRepository(BASE_URL);
-
-        btnSearch.setOnClickListener(v -> performSearch());
-
     }
 
     private void performSearch() {
