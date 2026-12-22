@@ -1,23 +1,35 @@
 package com.example.slanglib;
 
+import androidx.annotation.Nullable;
+
 public class WordItem {
     public WordItem(String term, String definition, String example, String source, String part_of_speech, String source_url, boolean flagged) {
+        this(term, definition, example, source, part_of_speech, source_url, flagged, null);
+    }
+    public WordItem(String term, String definition, String example, String source, String part_of_speech, String source_url, boolean flagged, @Nullable Integer id) {
         this.term = term;
         this.definition = definition;
         this.example = example;
         this.source = source;
-        this.part_of_speech = part_of_speech;
-        this.source_url = source_url;
+        this.partOfSpeech = part_of_speech;
+        this.sourceUrl = source_url;
         this.flagged = flagged;
+        this.id = id;
     }
 
     private String term;
     private String definition;
     private String example;
     private String source;
-    private String part_of_speech;
-    private String source_url;
+    private String partOfSpeech;
+    private String sourceUrl;
     private boolean flagged;
+
+    public Integer getId() {
+        return id;
+    }
+
+    private Integer id;
 
     public String getTerm() {
         return term;
@@ -51,20 +63,20 @@ public class WordItem {
         this.source = source;
     }
 
-    public String getPart_of_speech() {
-        return part_of_speech;
+    public String getPartOfSpeech() {
+        return partOfSpeech;
     }
 
-    public void setPart_of_speech(String part_of_speech) {
-        this.part_of_speech = part_of_speech;
+    public void setPartOfSpeech(String part_of_speech) {
+        this.partOfSpeech = part_of_speech;
     }
 
-    public String getSource_url() {
-        return source_url;
+    public String getSourceUrl() {
+        return sourceUrl;
     }
 
-    public void setSource_url(String source_url) {
-        this.source_url = source_url;
+    public void setSourceUrl(String source_url) {
+        this.sourceUrl = source_url;
     }
 
     public boolean isFlagged() {

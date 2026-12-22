@@ -7,19 +7,26 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
+import com.example.slanglib.db.DatabaseHelper;
 import com.example.slanglib.model.DefineResponse;
 import com.example.slanglib.model.DefinitionItem;
 import com.example.slanglib.repository.DefineRepository;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class MainActivity extends AppCompatActivity {
+    private ItemViewModel viewModel;
     private static final String BASE_URL = "https://maksut-api.vercel.app/";
     private EditText etTerm;
     private Button btnSearch;
     private TextView tvResult;
     private DefineRepository repository;
-
+    private DatabaseHelper dbHelper;
+    private List<WordItem> savedWords = new ArrayList<>();
     private BottomNavigationView bottomNavigationView;
 
     @Override
@@ -36,8 +43,12 @@ public class MainActivity extends AppCompatActivity {
         bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
         repository = new DefineRepository(BASE_URL);
+        dbHelper = new DatabaseHelper(this);
 
-        Fragment homeFragment = new HomeFragment(repository);
+        viewModel = new ViewModelProvider(this).get(ItemViewModel.class);
+        viewModel.set(dbHelper.all());
+
+        Fragment homeFragment = new HomeFragment(repository, dbHelper);
         Fragment savedFragment = new SavedFragment();
         Fragment profileFragment = new ProfileFragment();
 

@@ -15,9 +15,11 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.slanglib.db.DatabaseHelper;
 import com.example.slanglib.model.DefineResponse;
 import com.example.slanglib.model.DefinitionItem;
 import com.example.slanglib.repository.DefineRepository;
@@ -27,8 +29,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class HomeFragment extends Fragment {
-
-    private List<WordItem> allDummyWords = new ArrayList<>();
     private SearchResultAdapter searchResultAdapter;
 
     private TextInputEditText etSearchHome;
@@ -36,10 +36,12 @@ public class HomeFragment extends Fragment {
     private TextView tvRecentTitle, btnShowMore;
 
     private DefineRepository repository;
+    private DatabaseHelper dbHelper;
 
-    public HomeFragment(DefineRepository repository) {
+    public HomeFragment(DefineRepository repository, DatabaseHelper dbHelper) {
         super();
         this.repository = repository;
+        this.dbHelper = dbHelper;
     }
 
     @Override
@@ -58,14 +60,18 @@ public class HomeFragment extends Fragment {
         tvRecentTitle = view.findViewById(R.id.tv_recent_Title);
         btnShowMore = view.findViewById(R.id.btn_show_more);
 
-//        loadDummyData();
+        rvRecentWords.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        rvRecentWords.setLayoutManager(new LinearLayoutManager(getContext()));
-        RecentWordAdapter recentAdapter = new RecentWordAdapter(allDummyWords);
-        rvRecentWords.setAdapter(recentAdapter);
+        ItemViewModel viewModel = new ViewModelProvider(requireActivity())
+                .get(ItemViewModel.class);
+        viewModel.getItems().observe(getViewLifecycleOwner(), items -> {
+            rvRecentWords.setAdapter(new RecentWordAdapter(items));
+        });
 
         rvSearchResults.setLayoutManager(new LinearLayoutManager(getContext()));
         searchResultAdapter = new SearchResultAdapter(new ArrayList<>(), item -> {
+            dbHelper.save(item);
+            viewModel.add(item);
             Toast.makeText(getContext(), "Disimpan: " + item.getTerm(), Toast.LENGTH_SHORT).show();
         });
         rvSearchResults.setAdapter(searchResultAdapter);
@@ -146,54 +152,5 @@ public class HomeFragment extends Fragment {
         tvRecentTitle.setVisibility(View.VISIBLE);
         btnShowMore.setVisibility(View.VISIBLE);
         rvRecentWords.setVisibility(View.VISIBLE);
-    }
-
-    private void loadDummyData() {
-        allDummyWords.clear();
-        allDummyWords.add(new WordItem(
-                "gabut",
-                "Gaji buta; belakangan diartikan tidak ada kerjaan atau merasa bosan.",
-                "Lagi gabut banget nih, ngapain ya?",
-                "wiktionary_id",
-                "adjektiva",
-                "https://id.wiktionary.org/wiki/gabut",
-                false
-        ));
-        allDummyWords.add(new WordItem(
-                "gabut",
-                "Indonesian slang for feeling bored because you have nothing to do.",
-                "I'm so gabut right now.",
-                "urbandictionary",
-                null,
-                "https://www.urbandictionary.com/",
-                false
-        ));
-        allDummyWords.add(new WordItem(
-                "fomo",
-                "Fear of Missing Out; takut ketinggalan tren atau momen yang sedang ramai.",
-                "Dia beli tiket konser itu cuma karena FOMO.",
-                "urbandictionary",
-                "acronym",
-                "https://www.urbandictionary.com/",
-                false
-        ));
-        allDummyWords.add(new WordItem(
-                "gatekeep",
-                "Menyembunyikan info atau akses terhadap sesuatu agar tidak diketahui banyak orang.",
-                "Jangan di-gatekeep dong nama cafe-nya!",
-                "urbandictionary",
-                "verb",
-                "https://www.urbandictionary.com/",
-                false
-        ));
-        allDummyWords.add(new WordItem(
-                "delulu",
-                "Delusional; terlalu berkhayal atau berharap tinggi di luar realitas.",
-                "Dia masih yakin mantannya bakal balik, beneran delulu.",
-                "urbandictionary",
-                "adjektiva",
-                "https://www.urbandictionary.com/",
-                false
-        ));
     }
 }

@@ -11,24 +11,26 @@ import android.widget.PopupMenu;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.slanglib.db.DatabaseHelper;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
-
 
 public class SavedFragment extends Fragment {
-    private List<WordItem> dummySavedWords = new ArrayList<>();
+    private final SavedWordAdapter.OnDeleteClickListener onDeleteClickListener = new OnDeleteListener();
     private SavedWordAdapter adapter;
     private RecyclerView rvSavedWords;
     private LinearLayout layoutEmptyState;
+    private DatabaseHelper dbHelper;
+    private ItemViewModel viewModel;
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_saved, container, false);
     }
@@ -37,34 +39,21 @@ public class SavedFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        dbHelper = new DatabaseHelper(requireContext());
         rvSavedWords = view.findViewById(R.id.rv_saved_words);
         layoutEmptyState = view.findViewById(R.id.layout_empty_state);
         ImageButton btnSort = view.findViewById(R.id.btn_sort);
 
-        //pakai data dummy sementara
-        loadDummySavedData();
+        rvSavedWords.setLayoutManager(new LinearLayoutManager(requireContext()));
 
-        rvSavedWords.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapter = new SavedWordAdapter(dummySavedWords, (item, position) -> {
-            //func delete sementara. tar diganti query delete aja.
-            dummySavedWords.remove(position);
-            adapter.notifyItemRemoved(position);
+        viewModel = new ViewModelProvider(requireActivity()).get(ItemViewModel.class);
+        viewModel.getItems().observe(getViewLifecycleOwner(), items -> {
+            adapter = new SavedWordAdapter(items, onDeleteClickListener);
+            rvSavedWords.setAdapter(adapter);
             checkEmptyState();
-
-            Snackbar.make(view, "\"" + item.getTerm() + "\" dihapus", Snackbar.LENGTH_LONG)
-                    .setAction("UNDO", v -> {
-                        dummySavedWords.add(position, item);
-                        adapter.notifyItemInserted(position);
-                        checkEmptyState();
-                    })
-                    .show();
         });
-        rvSavedWords.setAdapter(adapter);
 
-        //sorting
-        btnSort.setOnClickListener(v -> showSortMenu(v));
-
-        checkEmptyState();
+        btnSort.setOnClickListener(this::showSortMenu);
     }
 
     private void showSortMenu(View anchor) {
@@ -74,13 +63,11 @@ public class SavedFragment extends Fragment {
 
         popup.setOnMenuItemClickListener(menuItem -> {
             if (menuItem.getItemId() == 1) {
-                Collections.sort(dummySavedWords,
-                        (a, b) -> a.getTerm().compareToIgnoreCase(b.getTerm()));
+                Collections.sort(viewModel.getItems().getValue(), (a, b) -> a.getTerm().compareToIgnoreCase(b.getTerm()));
                 adapter.notifyDataSetChanged();
                 return true;
             } else if (menuItem.getItemId() == 2) {
-                Collections.sort(dummySavedWords,
-                        (a, b) -> b.getTerm().compareToIgnoreCase(a.getTerm()));
+                Collections.sort(viewModel.getItems().getValue(), (a, b) -> b.getTerm().compareToIgnoreCase(a.getTerm()));
                 adapter.notifyDataSetChanged();
                 return true;
             }
@@ -91,43 +78,33 @@ public class SavedFragment extends Fragment {
     }
 
     private void checkEmptyState() {
-        if (dummySavedWords.isEmpty()) {
-            rvSavedWords.setVisibility(View.GONE);
-            layoutEmptyState.setVisibility(View.VISIBLE);
-        } else {
-            rvSavedWords.setVisibility(View.VISIBLE);
-            layoutEmptyState.setVisibility(View.GONE);
-        }
+        boolean empty = viewModel.getItems().getValue().isEmpty();
+        rvSavedWords.setVisibility(empty ? View.GONE : View.VISIBLE);
+        layoutEmptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
-    private void loadDummySavedData() {
-        dummySavedWords.clear();
-        dummySavedWords.add(new WordItem(
-                "gabut",
-                "Gaji buta; belakangan diartikan tidak ada kerjaan atau merasa bosan.",
-                "Lagi gabut banget nih, ngapain ya?",
-                "wiktionary_id",
-                "adjektiva",
-                "https://id.wiktionary.org/wiki/gabut",
-                false
-        ));
-        dummySavedWords.add(new WordItem(
-                "fomo",
-                "Fear of Missing Out; takut ketinggalan tren atau momen yang sedang ramai.",
-                "Dia beli tiket konser itu cuma karena FOMO.",
-                "urbandictionary",
-                "acronym",
-                "https://www.urbandictionary.com/",
-                false
-        ));
-        dummySavedWords.add(new WordItem(
-                "delulu",
-                "Delusional; terlalu berkhayal atau berharap tinggi di luar realitas.",
-                "Dia masih yakin mantannya bakal balik, beneran delulu.",
-                "urbandictionary",
-                "adjektiva",
-                "https://www.urbandictionary.com/",
-                false
-        ));
+    private class OnDeleteListener implements SavedWordAdapter.OnDeleteClickListener {
+        @Override
+        public void onDeleteClick(WordItem item, int position) {
+            viewModel.remove(item);
+            adapter.notifyItemRemoved(position);
+            checkEmptyState();
+
+            Snackbar.make(requireView(), "\"" + item.getTerm() + "\" dihapus", Snackbar.LENGTH_LONG)
+                    .setAction("UNDO", v -> {
+                        int restorePos = Math.min(position, viewModel.getItems().getValue().size());
+                        viewModel.add(restorePos, item);
+                        adapter.notifyItemInserted(restorePos);
+                        checkEmptyState();
+                    })
+                    .addCallback(new Snackbar.Callback() {
+                        @Override
+                        public void onDismissed(Snackbar transientBottomBar, int event) {
+                            if (event == DISMISS_EVENT_ACTION) return;
+                            dbHelper.delete(item);
+                        }
+                    })
+                    .show();
+        }
     }
 }
